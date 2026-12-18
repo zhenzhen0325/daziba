@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#dce1ff">
+  <meta name="description" content="打字么，把一篇喜欢的文字慢慢打亮。">
+  <title>打字么 · 把文字慢慢点亮</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #453f62;
+      --muted: #88839e;
+      --paper: rgba(255, 252, 255, .86);
+      --rose: #fa8fae;
+      --lavender: #9e9ced;
+      --shade: .12;
+      --bg-image: url("assets/dream-window.png");
+      font-family: Nunito, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-width: 320px; min-height: 100%; margin: 0; }
+    body { color: var(--ink); background: #d8defb; }
+    button, textarea, input { font: inherit; }
+    button { color: inherit; }
+
+    #ambient {
+      position: fixed;
+      z-index: -2;
+      inset: 0;
+      background-image: var(--bg-image);
+      background-position: center 48%;
+      background-size: cover;
+      transform: scale(1.025);
+      transition: background-image .25s ease;
+    }
+    #ambient::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+      background:
+        linear-gradient(180deg, rgba(42, 44, 93, calc(var(--shade) * .42)), rgba(52, 42, 85, calc(var(--shade) * .12)) 35%, rgba(50, 39, 75, calc(var(--shade) * .48))),
+        rgba(255, 241, 250, var(--shade));
+      backdrop-filter: saturate(.92);
+    }
+
+    .screen {
+      min-height: 100svh;
+      padding: max(22px, env(safe-area-inset-top)) 22px max(28px, env(safe-area-inset-bottom));
+    }
+    .shell { width: min(100%, 880px); margin: 0 auto; }
+    .topbar, .practice-topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; text-shadow: 0 2px 18px rgba(45, 39, 87, .2); }
+    .brand-mark { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(255,255,255,.7); border-radius: 15px; background: rgba(255,255,255,.24); font-size: 22px; backdrop-filter: blur(12px); }
+    .brand-name { font-size: 18px; font-weight: 850; letter-spacing: .04em; }
+    .brand-caption { display: block; margin-top: 1px; color: rgba(255,255,255,.85); font-size: 10px; letter-spacing: .14em; }
+    .glass-button {
+      display: inline-flex;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 15px;
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 999px;
+      background: rgba(255,255,255,.3);
+      color: white;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 750;
+      backdrop-filter: blur(12px);
+      transition: transform .18s ease, background .18s ease;
+    }
+    .glass-button:active, .primary-button:active, .secondary-button:active { transform: scale(.98); }
+    .home-content { display: grid; gap: 26px; padding-top: clamp(38px, 8vh, 80px); }
+    .hero-copy { max-width: 600px; color: #fff; text-shadow: 0 2px 22px rgba(41, 37, 84, .22); }
+    .eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 13px; color: rgba(255,255,255,.92); font-size: 12px; font-weight: 800; letter-spacing: .16em; }
+    .eyebrow::before { width: 23px; height: 1px; background: currentColor; content: ""; }
+    h1 { margin: 0; font-size: clamp(44px, 12vw, 76px); font-weight: 900; letter-spacing: -.055em; line-height: .98; }
+    .hero-copy p:last-child { max-width: 430px; margin: 18px 0 0; color: rgba(255,255,255,.94); font-size: clamp(14px, 3.8vw, 17px); line-height: 1.8; }
+    .editor-card {
+      padding: clamp(18px, 5vw, 28px);
+      border: 1px solid rgba(255,255,255,.78);
+      border-radius: 28px;
+      background: var(--paper);
+      box-shadow: 0 24px 70px rgba(55, 43, 95, .18), inset 0 1px rgba(255,255,255,.95);
+      backdrop-filter: blur(22px);
+    }
+    .editor-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+    .editor-heading h2 { margin: 0; font-size: 16px; font-weight: 850; }
+    .editor-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .sample-button { flex: none; padding: 8px 11px; border: 0; border-radius: 999px; background: #f2eaff; color: #786eaa; cursor: pointer; font-size: 11px; font-weight: 800; }
+    #articleInput {
+      display: block;
+      width: 100%;
+      min-height: 130px;
+      resize: vertical;
+      padding: 14px 15px;
+      border: 1px solid #e9e3f0;
+      border-radius: 17px;
+      outline: none;
+      background: rgba(255,255,255,.68);
+      color: #5d5876;
+      font-size: 14px;
+      line-height: 1.9;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    #articleInput:focus { border-color: #c2b4eb; box-shadow: 0 0 0 4px rgba(175, 151, 228, .14); }
+    .editor-foot, .start-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .editor-foot { padding: 10px 2px 17px; color: var(--muted); font-size: 11px; }
+    .editor-foot span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+    .editor-foot .tiny-heart { color: var(--rose); font-size: 15px; }
+    .start-actions { align-items: stretch; }
+    .background-note { display: flex; align-items: center; gap: 8px; color: #817b98; font-size: 12px; }
+    .background-dot { width: 27px; height: 27px; overflow: hidden; border: 2px solid white; border-radius: 50%; background-image: var(--bg-image); background-size: cover; box-shadow: 0 2px 7px #73678a35; }
+    .primary-button, .secondary-button {
+      display: inline-flex;
+      min-height: 52px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 17px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 850;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .primary-button { color: white; background: linear-gradient(110deg, #f292b2, #b18bdb); box-shadow: 0 9px 22px rgba(201, 121, 174, .28), inset 0 1px rgba(255,255,255,.45); }
+    .primary-button:hover { box-shadow: 0 12px 25px rgba(201, 121, 174, .36), inset 0 1px rgba(255,255,255,.45); }
+    .secondary-button { border: 1px solid #e6dded; background: rgba(255,255,255,.68); color: #786f8e; }
+    .home-footer { padding: 17px 4px 0; color: rgba(255,255,255,.88); font-size: 11px; text-align: center; text-shadow: 0 1px 8px rgba(45, 39, 87, .2); }
+
+    [hidden] { display: none !important; }
+    #practiceScreen { padding-top: max(18px, env(safe-area-inset-top)); }
+    .practice-shell { display: flex; min-height: calc(100svh - max(46px, env(safe-area-inset-top)) - max(35px, env(safe-area-inset-bottom))); flex-direction: column; }
+    .practice-topbar { color: white; }
+    .round-button { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border: 1px solid rgba(255,255,255,.65); border-radius: 15px; background: rgba(255,255,255,.28); color: white; cursor: pointer; font-size: 18px; backdrop-filter: blur(12px); }
+    .practice-title { flex: 1; min-width: 0; text-align: center; text-shadow: 0 2px 14px rgba(34, 31, 75, .2); }
+    .practice-title strong { display: block; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+    .practice-title span { display: block; margin-top: 3px; color: rgba(255,255,255,.82); font-size: 10px; }
+    .practice-topbar .glass-button { min-height: 40px; padding: 0 12px; font-size: 12px; }
+    .practice-main { display: grid; width: min(100%, 760px); flex: 1; align-content: center; gap: 14px; margin: 0 auto; padding: 26px 0 14px; }
+    .practice-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 270px;
+      max-height: min(52svh, 530px);
+      padding: clamp(20px, 5vw, 34px);
+      border: 1px solid rgba(255,255,255,.82);
+      border-radius: 30px;
+      background: rgba(255,252,255,.88);
+      box-shadow: 0 22px 65px rgba(44, 39, 85, .2), inset 0 1px rgba(255,255,255,.9);
+      backdrop-filter: blur(24px);
+    }
+    .card-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; color: #9690aa; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+    .card-label .typing-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #f3a0b9; box-shadow: 0 0 0 4px #f9e3eb; vertical-align: 1px; }
+    #readingText {
+      overflow-y: auto;
+      height: calc(100% - 32px);
+      min-height: 180px;
+      color: #c8c4d2;
+      font-size: clamp(17px, 4.7vw, 21px);
+      font-weight: 600;
+      line-height: 2.03;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      scrollbar-width: thin;
+      scrollbar-color: #d6cbe5 transparent;
+      -webkit-overflow-scrolling: touch;
+    }
+    #readingText:focus-visible { outline: 2px solid #c6b5e8; outline-offset: 4px; }
+    .char { position: relative; border-radius: 4px; transition: color .12s, background-color .12s; }
+    .char.correct { color: #595173; }
+    .char.wrong { color: #d16080; background: rgba(255, 186, 202, .36); }
+    .char.current { color: #7f66b0; background: rgba(196, 178, 235, .28); box-shadow: inset 0 -2px #b794d5; }
+    .card-hint { margin: 11px 0 0; color: #a19aae; font-size: 11px; text-align: center; }
+    .progress-card { padding: 15px 18px 14px; border: 1px solid rgba(255,255,255,.72); border-radius: 24px; background: rgba(255,250,255,.74); box-shadow: 0 13px 35px rgba(54, 45, 87, .12); backdrop-filter: blur(20px); }
+    .progress-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+    .progress-head span:first-child { color: #77718e; font-size: 12px; font-weight: 850; }
+    #progressPercent { color: #d4749c; font-size: 13px; font-weight: 900; }
+    .hearts { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
+    .heart-unit { color: #e9dce8; font-size: clamp(16px, 4.8vw, 22px); line-height: 1; text-align: center; transition: color .25s, transform .25s; }
+    .heart-unit.lit { color: #f18cab; transform: translateY(-1px) scale(1.06); text-shadow: 0 3px 8px rgba(239, 130, 166, .24); }
+    .stats-row { display: flex; align-items: center; justify-content: center; gap: 28px; padding-top: 13px; }
+    .stat { display: flex; align-items: center; gap: 7px; color: #8c859e; font-size: 11px; }
+    .stat b { color: #5d5678; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .stat-icon { color: #e996b0; font-size: 14px; }
+    #finishCard { padding: 20px; border: 1px solid rgba(255,255,255,.86); border-radius: 24px; background: rgba(255,250,255,.9); box-shadow: 0 15px 45px rgba(54, 45, 87, .16); text-align: center; animation: rise-in .5s cubic-bezier(.2,.8,.3,1) both; }
+    #finishCard .finish-heart { color: #f18cab; font-size: 29px; animation: heart-pop .75s ease-in-out infinite alternate; }
+    #finishCard h2 { margin: 4px 0 3px; font-size: 20px; }
+    #finishCard p { margin: 0; color: #8c859e; font-size: 12px; }
+    .finish-stats { display: flex; justify-content: center; gap: 25px; padding: 13px 0 15px; }
+    .finish-stat b { display: block; color: #5c527b; font-size: 20px; font-variant-numeric: tabular-nums; }
+    .finish-stat span { color: #9891a8; font-size: 10px; }
+    .finish-actions { display: flex; gap: 9px; }
+    .finish-actions button { min-height: 43px; flex: 1; padding: 0 12px; border-radius: 14px; font-size: 12px; }
+    .practice-bottom { width: min(100%, 760px); margin: 0 auto; color: rgba(255,255,255,.88); font-size: 11px; text-align: center; text-shadow: 0 1px 9px rgba(41, 34, 78, .2); }
+
+    .input-catcher {
+      position: fixed;
+      z-index: 3;
+      left: 14px;
+      bottom: max(3px, env(safe-area-inset-bottom));
+      width: calc(100% - 28px);
+      height: 42px;
+      resize: none;
+      opacity: .015;
+      border: 0;
+      outline: 0;
+      color: transparent;
+      background: transparent;
+      caret-color: transparent;
+      pointer-events: none;
+    }
+    .input-catcher:focus { opacity: .015; }
+
+    .sheet-backdrop { position: fixed; z-index: 10; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 18px 12px 0; background: rgba(40, 34, 66, .32); backdrop-filter: blur(5px); animation: fade-in .18s ease; }
+    .sheet {
+      width: min(100%, 520px);
+      max-height: min(86svh, 760px);
+      overflow-y: auto;
+      padding: 11px 20px max(25px, env(safe-area-inset-bottom));
+      border: 1px solid rgba(255,255,255,.9);
+      border-bottom: 0;
+      border-radius: 27px 27px 0 0;
+      background: #fffaff;
+      box-shadow: 0 -10px 50px rgba(38, 30, 68, .2);
+      animation: sheet-up .25s cubic-bezier(.2,.8,.3,1);
+    }
+    .sheet-grabber { width: 38px; height: 4px; margin: 0 auto 16px; border-radius: 99px; background: #e7dfe9; }
+    .sheet-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .sheet-title-row h2 { margin: 0; font-size: 20px; }
+    .sheet-title-row p { margin: 5px 0 17px; color: #9690a6; font-size: 12px; }
+    .close-button { display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 50%; background: #f4edf5; color: #837a93; cursor: pointer; font-size: 18px; }
+    .section-label { margin: 17px 0 9px; color: #8b849c; font-size: 11px; font-weight: 850; letter-spacing: .07em; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .preset { position: relative; height: 126px; overflow: hidden; padding: 0; border: 2px solid transparent; border-radius: 18px; background: #eee7f0; cursor: pointer; text-align: left; }
+    .preset::before { position: absolute; inset: 0; background-image: var(--preview); background-position: center; background-size: cover; content: ""; transition: transform .25s; }
+    .preset:hover::before { transform: scale(1.05); }
+    .preset::after { position: absolute; inset: 35% 0 0; background: linear-gradient(transparent, rgba(31,28,58,.58)); content: ""; }
+    .preset span { position: absolute; z-index: 1; right: 10px; bottom: 9px; left: 10px; color: white; font-size: 12px; font-weight: 850; text-shadow: 0 1px 6px #231e3e80; }
+    .preset.selected { border-color: #d78dae; box-shadow: 0 0 0 3px #f9e1eb; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .upload-button { display: inline-flex; min-height: 42px; align-items: center; gap: 8px; padding: 0 13px; border: 1px solid #e8dfeb; border-radius: 13px; background: white; color: #706987; cursor: pointer; font-size: 12px; font-weight: 800; }
+    .file-name { max-width: 55%; overflow: hidden; color: #aaa3b5; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .url-row { display: flex; gap: 8px; }
+    .url-row input { min-width: 0; min-height: 42px; flex: 1; padding: 0 12px; border: 1px solid #e8dfeb; border-radius: 13px; outline: none; background: white; color: #5c5572; font-size: 12px; }
+    .url-row input:focus { border-color: #c4b3e4; }
+    .url-row button { padding: 0 15px; border: 0; border-radius: 13px; background: #efe7f8; color: #77678f; cursor: pointer; font-size: 12px; font-weight: 850; }
+    .shade-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 11px; color: #827b92; font-size: 12px; }
+    .shade-row input { grid-column: 1 / -1; width: 100%; accent-color: #c185b5; }
+    .shade-value { color: #b281a6; font-variant-numeric: tabular-nums; }
+    .sheet-note { margin: 12px 0 0; color: #aaa3b4; font-size: 10px; line-height: 1.6; }
+    .toast { position: fixed; z-index: 20; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; max-width: calc(100% - 32px); padding: 11px 16px; border: 1px solid #ffffffa8; border-radius: 999px; background: rgba(75, 64, 106, .88); color: white; font-size: 12px; box-shadow: 0 8px 24px #3d34524c; transform: translateX(-50%); animation: fade-in .18s ease; }
+
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes sheet-up { from { transform: translateY(24px); opacity: .7; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes rise-in { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes heart-pop { from { transform: scale(.94); } to { transform: scale(1.12); } }
+
+    @media (min-width: 700px) {
+      .screen { padding-right: 34px; padding-left: 34px; }
+      .home-content { grid-template-columns: .9fr 1.1fr; align-items: center; gap: 35px; padding-top: clamp(62px, 12vh, 130px); }
+      .editor-card { padding: 28px; }
+      .hero-copy { align-self: center; }
+      .home-footer { padding-top: 23px; }
+      .practice-card { min-height: 320px; }
+      .sheet-backdrop { align-items: center; padding: 20px; }
+      .sheet { border-bottom: 1px solid rgba(255,255,255,.9); border-radius: 27px; }
+    }
+    @media (max-width: 380px) {
+      .screen { padding-right: 15px; padding-left: 15px; }
+      .home-content { gap: 21px; }
+      .editor-card { border-radius: 24px; }
+      .primary-button { padding: 0 15px; }
+      .background-note { font-size: 11px; }
+      .hearts { gap: 2px; }
+      .stats-row { gap: 19px; }
+    }
+    @media (max-height: 720px) and (min-width: 700px) {
+      .home-content { padding-top: 38px; }
+      .practice-main { padding-top: 12px; padding-bottom: 8px; }
+      .practice-card { min-height: 230px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ambient" aria-hidden="true"></div>
+
+  <main>
+    <section id="homeScreen" class="screen">
+      <div class="shell">
+        <header class="topbar">
+          <a class="brand" href="#" aria-label="打字么首页">
+            <span class="brand-mark" aria-hidden="true">✦</span>
+            <span><span class="brand-name">打字么</span><span class="brand-caption">TYPE A LITTLE, FEEL A LOT</span></span>
+          </a>
+          <button class="glass-button" type="button" data-open-settings><span aria-hidden="true">✿</span> 换个背景</button>
+        </header>
+
+        <div class="home-content">
+          <div class="hero-copy">
+            <p class="eyebrow">A SOFT LITTLE TYPING SPACE</p>
+            <h1>把文字<br>慢慢点亮。</h1>
+            <p>一篇喜欢的文字，一段属于自己的小小时间。慢慢打字，也慢慢收集一点心动。</p>
+          </div>
+
+          <section class="editor-card" aria-labelledby="editorTitle">
+            <div class="editor-heading">
+              <div>
+                <h2 id="editorTitle">今天想打些什么？</h2>
+                <p>粘贴一段文字，或先试试这篇小短文。</p>
+              </div>
+              <button id="sampleButton" class="sample-button" type="button">放入短文 ✨</button>
+            </div>
+            <textarea id="articleInput" maxlength="5000" aria-label="要练习的文章" placeholder="把喜欢的文章贴在这里吧……"></textarea>
+            <div class="editor-foot">
+              <span><span class="tiny-heart" aria-hidden="true">♥</span><span id="articleCount">0 个字</span></span>
+              <span>最多 5,000 字</span>
+            </div>
+            <div class="start-actions">
+              <div class="background-note"><span class="background-dot" aria-hidden="true"></span><span id="backgroundName">晨光甜梦</span></div>
+              <button id="startButton" class="primary-button" type="button">开始打字 <span aria-hidden="true">→</span></button>
+            </div>
+          </section>
+        </div>
+        <p class="home-footer">给自己一点时间，其他的慢慢来 ♡</p>
+      </div>
+    </section>
+
+    <section id="practiceScreen" class="screen" hidden>
+      <div class="shell practice-shell">
+        <header class="practice-topbar">
+          <button id="backButton" class="round-button" type="button" aria-label="返回文章设置">←</button>
+          <div class="practice-title"><strong>这一篇，慢慢来</strong><span id="practiceLength">0 个字 · 随时可以暂停</span></div>
+          <button class="glass-button" type="button" data-open-settings><span aria-hidden="true">✿</span> 背景</button>
+        </header>
+
+        <div class="practice-main">
+          <section class="practice-card" aria-label="打字练习区">
+            <div class="card-label"><span><span class="typing-dot"></span>把光标放在喜欢的节奏里</span><span id="errorLabel">零错误</span></div>
+            <div id="readingText" tabindex="0" role="button" aria-label="点这里开始打字"></div>
+            <p id="typingHint" class="card-hint">点一下文字开始 · 中文输入法可以正常使用</p>
+          </section>
+
+          <section class="progress-card" aria-label="打字进度">
+            <div class="progress-head"><span>一点一点，快完成啦</span><span id="progressPercent">0%</span></div>
+            <div id="heartRow" class="hearts" aria-hidden="true"></div>
+            <div class="stats-row">
+              <div class="stat"><span class="stat-icon" aria-hidden="true">◷</span><span>用时</span><b id="elapsedTime">00:00</b></div>
+              <div class="stat"><span class="stat-icon" aria-hidden="true">✎</span><span>已打</span><b id="typedCount">0 / 0</b></div>
+            </div>
+          </section>
+
+          <section id="finishCard" hidden aria-live="polite">
+            <div class="finish-heart" aria-hidden="true">♥</div>
+            <h2>这篇文字，被你点亮了</h2>
+            <p>谢谢你把这一小段时间留给自己。</p>
+            <div class="finish-stats">
+              <div class="finish-stat"><b id="finalTime">00:00</b><span>完成用时</span></div>
+              <div class="finish-stat"><b id="finalSpeed">0</b><span>字 / 分钟</span></div>
+              <div class="finish-stat"><b id="finalAccuracy">100%</b><span>准确率</span></div>
+            </div>
+            <div class="finish-actions">
+              <button id="replayButton" class="primary-button" type="button">再打一次</button>
+              <button id="changeArticleButton" class="secondary-button" type="button">换篇文章</button>
+            </div>
+          </section>
+        </div>
+        <p class="practice-bottom">每一个认真打下的字，都算数 ♡</p>
+      </div>
+      <textarea id="typingInput" class="input-catcher" aria-label="打字输入框" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text"></textarea>
+    </section>
+  </main>
+
+  <div id="settingsBackdrop" class="sheet-backdrop" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-title-row">
+        <div><h2 id="sheetTitle">布置你的小天地</h2><p>选一张喜欢的背景，开始就会更有心情。</p></div>
+        <button id="closeSettings" class="close-button" type="button" aria-label="关闭背景设置">×</button>
+      </div>
+      <p class="section-label">挑一张背景</p>
+      <div class="preset-grid">
+        <button class="preset" type="button" data-preset="dream" style="--preview: url('assets/dream-window.png')"><span>晨光甜梦</span></button>
+        <button class="preset" type="button" data-preset="moon" style="--preview: url('assets/moon-bear.png')"><span>星夜熊宝</span></button>
+      </div>
+      <p class="section-label">用自己的图片</p>
+      <div class="setting-row">
+        <label class="upload-button" for="backgroundFile"><span aria-hidden="true">＋</span> 上传图片 / GIF</label>
+        <span id="fileName" class="file-name">GIF 会保留循环动画</span>
+        <input id="backgroundFile" type="file" accept="image/*,.gif" hidden>
+      </div>
+      <p class="section-label">或粘贴图片网址</p>
+      <div class="url-row"><input id="backgroundUrl" type="url" inputmode="url" placeholder="https://… 图片或 GIF 地址" aria-label="图片网址"><button id="applyUrl" type="button">使用</button></div>
+      <p class="section-label">背景柔和度</p>
+      <div class="shade-row"><span>调节背景遮罩</span><span id="shadeValue" class="shade-value">12%</span><input id="shadeSlider" type="range" min="4" max="40" value="12" aria-label="背景遮罩浓度"></div>
+      <p class="sheet-note">自选图片仅在当前浏览器中使用。动图上传后会保持播放。</p>
+    </section>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEYS = { article: "datizme.article.v1", background: "datizme.background.v1", shade: "datizme.shade.v1" };
+      const PRESETS = {
+        dream: { name: "晨光甜梦", url: "assets/dream-window.png" },
+        moon: { name: "星夜熊宝", url: "assets/moon-bear.png" }
+      };
+      const SAMPLE = "夜色慢慢落进湖面，星星就一颗一颗亮了起来。小熊坐在月亮船里，抱着一颗软乎乎的星星，听水波轻轻讲着晚安。远处的花朵睡着了，灯火还醒着。它想，今天已经很好了，明天也会有新的光。";
+      const $ = (selector) => document.querySelector(selector);
+      const homeScreen = $("#homeScreen");
+      const practiceScreen = $("#practiceScreen");
+      const articleInput = $("#articleInput");
+      const typingInput = $("#typingInput");
+      const readingText = $("#readingText");
+      const finishCard = $("#finishCard");
+      const settingsBackdrop = $("#settingsBackdrop");
+      let targetChars = [];
+      let typedChars = [];
+      let timerStartedAt = 0;
+      let timerInterval = 0;
+      let isComposing = false;
+      let toastTimeout = 0;
+      let uploadedObjectUrl = "";
+      let activeBackground = "dream";
+      let backgroundUrl = PRESETS.dream.url;
+
+      function readStored(key, fallback) {
+        try { return localStorage.getItem(key) ?? fallback; }
+        catch { return fallback; }
+      }
+      function saveStored(key, value) {
+        try { localStorage.setItem(key, value); }
+        catch { showToast("浏览器空间不足，这项设置暂时没保存"); }
+      }
+      function applyBackground(url, label, mode = "custom") {
+        backgroundUrl = url;
+        activeBackground = mode;
+        document.documentElement.style.setProperty("--bg-image", `url(${JSON.stringify(url)})`);
+        $("#backgroundName").textContent = label;
+        $("#fileName").textContent = mode === "upload" ? label : "GIF 会保留循环动画";
+        document.querySelectorAll(".preset").forEach((button) => {
+          button.classList.toggle("selected", button.dataset.preset === mode);
+        });
+        if (mode !== "upload") saveStored(STORAGE_KEYS.background, mode === "custom" ? JSON.stringify({ mode, url, label }) : JSON.stringify({ mode }));
+      }
+      function restorePreferences() {
+        const savedArticle = readStored(STORAGE_KEYS.article, "");
+        articleInput.value = savedArticle;
+        updateArticleCount();
+        const savedShade = Number(readStored(STORAGE_KEYS.shade, "12"));
+        const shade = Number.isFinite(savedShade) ? Math.min(40, Math.max(4, savedShade)) : 12;
+        $("#shadeSlider").value = String(shade);
+        setShade(shade, false);
+        try {
+          const saved = JSON.parse(readStored(STORAGE_KEYS.background, "null"));
+          if (saved?.mode === "dream" || saved?.mode === "moon") applyBackground(PRESETS[saved.mode].url, PRESETS[saved.mode].name, saved.mode);
+          else if (saved?.mode === "custom" && /^https?:\/\//i.test(saved.url)) applyBackground(saved.url, saved.label || "自选背景", "custom");
+          else applyBackground(PRESETS.dream.url, PRESETS.dream.name, "dream");
+        } catch {
+          applyBackground(PRESETS.dream.url, PRESETS.dream.name, "dream");
+        }
+      }
+      function updateArticleCount() {
+        const count = Array.from(articleInput.value).length;
+        $("#articleCount").textContent = `${count.toLocaleString("zh-CN")} 个字`;
+        saveStored(STORAGE_KEYS.article, articleInput.value);
+      }
+      function formatTime(milliseconds) {
+        const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+        const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+        const seconds = (totalSeconds % 60).toString().padStart(2, "0");
+        return `${minutes}:${seconds}`;
+      }
+      function elapsedMilliseconds() {
+        return timerStartedAt ? performance.now() - timerStartedAt : 0;
+      }
+      function updateTimer() {
+        $("#elapsedTime").textContent = formatTime(elapsedMilliseconds());
+      }
+      function errorCount() {
+        let errors = 0;
+        typedChars.forEach((char, index) => { if (char !== targetChars[index]) errors += 1; });
+        return errors;
+      }
+      function renderTyping() {
+        const fragment = document.createDocumentFragment();
+        targetChars.forEach((char, index) => {
+          const span = document.createElement("span");
+          span.className = "char";
+          span.dataset.index = String(index);
+          span.textContent = char;
+          if (index < typedChars.length) span.classList.add(typedChars[index] === char ? "correct" : "wrong");
+          else if (index === typedChars.length && typedChars.length < targetChars.length) span.classList.add("current");
+          fragment.append(span);
+        });
+        readingText.replaceChildren(fragment);
+        const amount = targetChars.length ? typedChars.length / targetChars.length : 0;
+        $("#progressPercent").textContent = `${Math.floor(amount * 100)}%`;
+        $("#typedCount").textContent = `${typedChars.length} / ${targetChars.length}`;
+        $("#errorLabel").textContent = errorCount() ? `${errorCount()} 个小错` : "零错误";
+        [...$("#heartRow").children].forEach((heart, index) => heart.classList.toggle("lit", amount >= (index + 1) / 12 || amount === 1));
+        if (typedChars.length > 0 && typedChars.length < targetChars.length) {
+          requestAnimationFrame(() => readingText.querySelector(".current")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }));
+        }
+        if (typedChars.length === targetChars.length && targetChars.length > 0) finishTyping();
+      }
+      function initializeHearts() {
+        const row = $("#heartRow");
+        row.replaceChildren(...Array.from({ length: 12 }, () => {
+          const heart = document.createElement("span");
+          heart.className = "heart-unit";
+          heart.textContent = "♥";
+          return heart;
+        }));
+      }
+      function startTyping() {
+        const cleanArticle = articleInput.value.trim();
+        if (!cleanArticle) {
+          showToast("先放一段想练习的文字吧 ♡");
+          articleInput.focus();
+          return;
+        }
+        targetChars = Array.from(cleanArticle);
+        typedChars = [];
+        timerStartedAt = 0;
+        clearInterval(timerInterval);
+        timerInterval = 0;
+        typingInput.value = "";
+        $("#practiceLength").textContent = `${targetChars.length.toLocaleString("zh-CN")} 个字 · 随时可以暂停`;
+        $("#typingHint").hidden = false;
+        finishCard.hidden = true;
+        homeScreen.hidden = true;
+        practiceScreen.hidden = false;
+        initializeHearts();
+        renderTyping();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      function handleInput(event) {
+        if (isComposing || event?.isComposing || !targetChars.length) return;
+        const inputChars = Array.from(typingInput.value).slice(0, targetChars.length);
+        typedChars = inputChars;
+        if (timerStartedAt === 0 && typedChars.length > 0) {
+          timerStartedAt = performance.now();
+          timerInterval = window.setInterval(updateTimer, 100);
+          $("#typingHint").hidden = true;
+        }
+        if (inputChars.length !== Array.from(typingInput.value).length) typingInput.value = inputChars.join("");
+        renderTyping();
+      }
+      function finishTyping() {
+        if (finishCard.hidden === false) return;
+        clearInterval(timerInterval);
+        timerInterval = 0;
+        updateTimer();
+        const elapsed = elapsedMilliseconds();
+        const speedElapsed = Math.max(elapsed, 1000);
+        const minutes = speedElapsed / 60000;
+        const errors = errorCount();
+        $("#finalTime").textContent = formatTime(elapsed);
+        $("#finalSpeed").textContent = String(Math.round(targetChars.length / minutes));
+        $("#finalAccuracy").textContent = `${Math.max(0, Math.round((targetChars.length - errors) / targetChars.length * 100))}%`;
+        finishCard.hidden = false;
+        $("#typingHint").hidden = true;
+        typingInput.blur();
+        requestAnimationFrame(() => finishCard.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+      }
+      function backToHome() {
+        clearInterval(timerInterval);
+        timerInterval = 0;
+        typingInput.blur();
+        practiceScreen.hidden = true;
+        homeScreen.hidden = false;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      function openSettings() {
+        settingsBackdrop.hidden = false;
+        $("#closeSettings").focus();
+      }
+      function closeSettings() {
+        settingsBackdrop.hidden = true;
+      }
+      function setShade(value, shouldSave = true) {
+        const normalized = Math.min(40, Math.max(4, Number(value)));
+        document.documentElement.style.setProperty("--shade", String(normalized / 100));
+        $("#shadeValue").textContent = `${normalized}%`;
+        $("#shadeSlider").value = String(normalized);
+        if (shouldSave) saveStored(STORAGE_KEYS.shade, String(normalized));
+      }
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(toastTimeout);
+        toastTimeout = window.setTimeout(() => { toast.hidden = true; }, 2500);
+      }
+      function usePreset(mode) {
+        const preset = PRESETS[mode];
+        if (uploadedObjectUrl) {
+          URL.revokeObjectURL(uploadedObjectUrl);
+          uploadedObjectUrl = "";
+        }
+        applyBackground(preset.url, preset.name, mode);
+      }
+
+      articleInput.addEventListener("input", updateArticleCount);
+      $("#sampleButton").addEventListener("click", () => {
+        articleInput.value = SAMPLE;
+        updateArticleCount();
+        articleInput.focus();
+      });
+      $("#startButton").addEventListener("click", startTyping);
+      $("#backButton").addEventListener("click", backToHome);
+      $("#replayButton").addEventListener("click", startTyping);
+      $("#changeArticleButton").addEventListener("click", backToHome);
+      readingText.addEventListener("click", () => {
+        if (finishCard.hidden) typingInput.focus({ preventScroll: true });
+      });
+      readingText.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          typingInput.focus({ preventScroll: true });
+        }
+      });
+      typingInput.addEventListener("compositionstart", () => { isComposing = true; });
+      typingInput.addEventListener("compositionend", () => {
+        isComposing = false;
+        window.setTimeout(() => handleInput(), 0);
+      });
+      typingInput.addEventListener("input", handleInput);
+      document.querySelectorAll("[data-open-settings]").forEach((button) => button.addEventListener("click", openSettings));
+      $("#closeSettings").addEventListener("click", closeSettings);
+      settingsBackdrop.addEventListener("click", (event) => { if (event.target === settingsBackdrop) closeSettings(); });
+      document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !settingsBackdrop.hidden) closeSettings(); });
+      document.querySelectorAll(".preset").forEach((button) => button.addEventListener("click", () => usePreset(button.dataset.preset)));
+      $("#shadeSlider").addEventListener("input", (event) => setShade(event.target.value));
+      $("#backgroundFile").addEventListener("change", (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          showToast("请选择图片或 GIF 文件");
+          return;
+        }
+        if (uploadedObjectUrl) URL.revokeObjectURL(uploadedObjectUrl);
+        uploadedObjectUrl = URL.createObjectURL(file);
+        applyBackground(uploadedObjectUrl, file.name, "upload");
+        $("#backgroundUrl").value = "";
+      });
+      $("#applyUrl").addEventListener("click", () => {
+        const url = $("#backgroundUrl").value.trim();
+        if (!/^https?:\/\//i.test(url)) {
+          showToast("请粘贴以 http:// 或 https:// 开头的图片地址");
+          return;
+        }
+        if (uploadedObjectUrl) {
+          URL.revokeObjectURL(uploadedObjectUrl);
+          uploadedObjectUrl = "";
+        }
+        applyBackground(url, "自选背景", "custom");
+        showToast("背景换好啦 ♡");
+      });
+      $("#backgroundUrl").addEventListener("keydown", (event) => { if (event.key === "Enter") $("#applyUrl").click(); });
+      document.querySelector(".brand").addEventListener("click", (event) => event.preventDefault());
+
+      restorePreferences();
+      initializeHearts();
+    })();
+  </script>
+</body>
+</html>
