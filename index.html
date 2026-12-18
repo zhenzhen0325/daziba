@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#dce1ff">
+  <meta name="description" content="打字么，把一篇喜欢的文字慢慢打亮。">
+  <title>打字么 · 把文字慢慢点亮</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #453f62;
+      --muted: #88839e;
+      --paper: rgba(255, 252, 255, .86);
+      --rose: #fa8fae;
+      --lavender: #9e9ced;
+      --shade: .12;
+      --bg-image: url("assets/dream-window.png");
+      font-family: Nunito, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-width: 320px; min-height: 100%; margin: 0; }
+    body { color: var(--ink); background: #d8defb; }
+    button, textarea, input { font: inherit; }
+    button { color: inherit; }
+
+    #ambient {
+      position: fixed;
+      z-index: -2;
+      inset: 0;
+      background-image: var(--bg-image);
+      background-position: center 48%;
+      background-size: cover;
+      transform: scale(1.025);
+      transition: background-image .25s ease;
+    }
+    #ambient::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+      background:
+        linear-gradient(180deg, rgba(42, 44, 93, calc(var(--shade) * .42)), rgba(52, 42, 85, calc(var(--shade) * .12)) 35%, rgba(50, 39, 75, calc(var(--shade) * .48))),
+        rgba(255, 241, 250, var(--shade));
+      backdrop-filter: saturate(.92);
+    }
+
+    .screen {
+      min-height: 100svh;
+      padding: max(22px, env(safe-area-inset-top)) 22px max(28px, env(safe-area-inset-bottom));
+    }
+    .shell { width: min(100%, 880px); margin: 0 auto; }
+    .topbar, .practice-topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; text-shadow: 0 2px 18px rgba(45, 39, 87, .2); }
+    .brand-mark { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(255,255,255,.7); border-radius: 15px; background: rgba(255,255,255,.24); font-size: 22px; backdrop-filter: blur(12px); }
+    .brand-name { font-size: 18px; font-weight: 850; letter-spacing: .04em; }
+    .brand-caption { display: block; margin-top: 1px; color: rgba(255,255,255,.85); font-size: 10px; letter-spacing: .14em; }
+    .glass-button {
+      display: inline-flex;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 15px;
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 999px;
+      background: rgba(255,255,255,.3);
+      color: white;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 750;
+      backdrop-filter: blur(12px);
+      transition: transform .18s ease, background .18s ease;
+    }
+    .glass-button:active, .primary-button:active, .secondary-button:active { transform: scale(.98); }
+    .home-content { display: grid; gap: 26px; padding-top: clamp(38px, 8vh, 80px); }
+    .hero-copy { max-width: 600px; color: #fff; text-shadow: 0 2px 22px rgba(41, 37, 84, .22); }
+    .eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 13px; color: rgba(255,255,255,.92); font-size: 12px; font-weight: 800; letter-spacing: .16em; }
+    .eyebrow::before { width: 23px; height: 1px; background: currentColor; content: ""; }
+    h1 { margin: 0; font-size: clamp(44px, 12vw, 76px); font-weight: 900; letter-spacing: -.055em; line-height: .98; }
+    .hero-copy p:last-child { max-width: 430px; margin: 18px 0 0; color: rgba(255,255,255,.94); font-size: clamp(14px, 3.8vw, 17px); line-height: 1.8; }
+    .editor-card {
+      padding: clamp(18px, 5vw, 28px);
+      border: 1px solid rgba(255,255,255,.78);
+      border-radius: 28px;
+      background: var(--paper);
+      box-shadow: 0 24px 70px rgba(55, 43, 95, .18), inset 0 1px rgba(255,255,255,.95);
+      backdrop-filter: blur(22px);
+    }
+    .editor-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+    .editor-heading h2 { margin: 0; font-size: 16px; font-weight: 850; }
+    .editor-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .sample-button { flex: none; padding: 8px 11px; border: 0; border-radius: 999px; background: #f2eaff; color: #786eaa; cursor: pointer; font-size: 11px; font-weight: 800; }
+    #articleInput {
+      display: block;
+      width: 100%;
+      min-height: 130px;
+      resize: vertical;
+      padding: 14px 15px;
+      border: 1px solid #e9e3f0;
+      border-radius: 17px;
+      outline: none;
+      background: rgba(255,255,255,.68);
+      color: #5d5876;
+      font-size: 14px;
+      line-height: 1.9;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    #articleInput:focus { border-color: #c2b4eb; box-shadow: 0 0 0 4px rgba(175, 151, 228, .14); }
+    #articleTitle { display: block; width: 100%; height: 42px; margin: 0 0 9px; padding: 0 13px; border: 1px solid #e9e3f0; border-radius: 13px; outline: none; background: rgba(255,255,255,.68); color: #5d5876; font-size: 13px; transition: border-color .2s, box-shadow .2s; }
+    #articleTitle:focus { border-color: #c2b4eb; box-shadow: 0 0 0 4px rgba(175, 151, 228, .14); }
+    #articleTitle::placeholder { color: #aaa4b6; }
+    .editor-foot, .start-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .editor-foot { padding: 10px 2px 17px; color: var(--muted); font-size: 11px; }
+    .editor-foot span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+    .editor-foot .tiny-heart { color: var(--rose); font-size: 15px; }
+    .start-actions { align-items: stretch; }
+    .resume-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 14px; padding: 11px 13px; border: 1px solid #ead8ed; border-radius: 15px; background: rgba(250, 240, 252, .76); }
+    .resume-row span { color: #8a7a99; font-size: 11px; }
+    .resume-button { min-height: 38px; padding: 0 13px; border: 0; border-radius: 12px; background: #eee4f8; color: #77638d; cursor: pointer; font-size: 12px; font-weight: 850; }
+    .collection-save { display: flex; width: 100%; min-height: 41px; align-items: center; justify-content: center; gap: 8px; margin: 0 0 14px; border: 1px solid #ebdbe9; border-radius: 13px; background: rgba(250, 242, 250, .82); color: #aa7296; cursor: pointer; font-size: 12px; font-weight: 850; transition: background .18s, transform .18s; }
+    .collection-save:active { transform: scale(.99); }
+    .collection-section { margin-top: 18px; padding-top: 15px; border-top: 1px solid #eee6ef; }
+    .collection-section summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; }
+    .collection-section summary::-webkit-details-marker { display: none; }
+    .collection-title { display: inline-flex; align-items: center; gap: 8px; color: #655b7e; font-size: 13px; font-weight: 850; }
+    .collection-title::before { color: #e793ad; content: "♡"; font-size: 17px; }
+    .collection-count { color: #a69dae; font-size: 11px; }
+    .saved-article-list { display: grid; max-height: min(32vh, 360px); gap: 9px; overflow-y: auto; margin-top: 12px; padding-right: 2px; scrollbar-width: thin; scrollbar-color: #d6cbe5 transparent; }
+    .saved-empty { margin: 0; padding: 14px 12px; border-radius: 13px; background: rgba(255,255,255,.56); color: #aaa3b5; font-size: 11px; line-height: 1.7; text-align: center; }
+    .saved-article { display: flex; align-items: center; gap: 10px; padding: 11px 10px 11px 12px; border: 1px solid #eee5f0; border-radius: 15px; background: rgba(255,255,255,.62); }
+    .saved-article-main { min-width: 0; flex: 1; }
+    .saved-article-main h3 { overflow: hidden; margin: 0; color: #5f5876; font-size: 12px; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
+    .saved-article-main p { display: -webkit-box; overflow: hidden; margin: 4px 0 5px; color: #9b95a8; font-size: 10px; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .saved-article-main small { color: #b0aab8; font-size: 9px; }
+    .saved-article-actions { display: flex; flex: none; align-items: center; gap: 5px; }
+    .saved-open { min-height: 35px; padding: 0 10px; border: 0; border-radius: 11px; background: #f3e9f7; color: #79668f; cursor: pointer; font-size: 10px; font-weight: 850; white-space: nowrap; }
+    .saved-remove { display: grid; width: 32px; height: 32px; place-items: center; border: 0; border-radius: 10px; background: transparent; color: #b4a9bb; cursor: pointer; font-size: 16px; }
+    .background-note { display: flex; align-items: center; gap: 8px; color: #817b98; font-size: 12px; }
+    .background-dot { width: 27px; height: 27px; overflow: hidden; border: 2px solid white; border-radius: 50%; background-image: var(--bg-image); background-size: cover; box-shadow: 0 2px 7px #73678a35; }
+    .primary-button, .secondary-button {
+      display: inline-flex;
+      min-height: 52px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 17px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 850;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .primary-button { color: white; background: linear-gradient(110deg, #f292b2, #b18bdb); box-shadow: 0 9px 22px rgba(201, 121, 174, .28), inset 0 1px rgba(255,255,255,.45); }
+    .primary-button:hover { box-shadow: 0 12px 25px rgba(201, 121, 174, .36), inset 0 1px rgba(255,255,255,.45); }
+    .secondary-button { border: 1px solid #e6dded; background: rgba(255,255,255,.68); color: #786f8e; }
+    .home-footer { padding: 17px 4px 0; color: rgba(255,255,255,.88); font-size: 11px; text-align: center; text-shadow: 0 1px 8px rgba(45, 39, 87, .2); }
+
+    [hidden] { display: none !important; }
+    #practiceScreen { padding-top: max(18px, env(safe-area-inset-top)); }
+    .practice-shell { display: flex; min-height: calc(100svh - max(46px, env(safe-area-inset-top)) - max(35px, env(safe-area-inset-bottom))); flex-direction: column; }
+    .practice-topbar { color: white; }
+    .round-button { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border: 1px solid rgba(255,255,255,.65); border-radius: 15px; background: rgba(255,255,255,.28); color: white; cursor: pointer; font-size: 18px; backdrop-filter: blur(12px); }
+    .practice-title { flex: 1; min-width: 0; text-align: center; text-shadow: 0 2px 14px rgba(34, 31, 75, .2); }
+    .practice-title strong { display: block; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+    .practice-title span { display: block; margin-top: 3px; color: rgba(255,255,255,.82); font-size: 10px; }
+    .practice-topbar .glass-button { min-height: 40px; padding: 0 12px; font-size: 12px; }
+    .practice-main { display: grid; width: min(100%, 760px); flex: 1; align-content: center; gap: 14px; margin: 0 auto; padding: 26px 0 14px; }
+    .practice-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 270px;
+      max-height: min(52svh, 530px);
+      padding: clamp(20px, 5vw, 34px);
+      border: 1px solid rgba(255,255,255,.82);
+      border-radius: 30px;
+      background: rgba(255,252,255,.88);
+      box-shadow: 0 22px 65px rgba(44, 39, 85, .2), inset 0 1px rgba(255,255,255,.9);
+      backdrop-filter: blur(24px);
+    }
+    .card-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; color: #9690aa; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+    .card-label .typing-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #f3a0b9; box-shadow: 0 0 0 4px #f9e3eb; vertical-align: 1px; }
+    #readingText {
+      overflow-y: auto;
+      height: calc(100% - 32px);
+      min-height: 180px;
+      color: #c8c4d2;
+      font-size: clamp(17px, 4.7vw, 21px);
+      font-weight: 600;
+      line-height: 2.03;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      scrollbar-width: thin;
+      scrollbar-color: #d6cbe5 transparent;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      user-select: none;
+    }
+    #readingText:focus-visible { outline: 2px solid #c6b5e8; outline-offset: 4px; }
+    .char { position: relative; border-radius: 4px; transition: color .12s, background-color .12s; }
+    .char.correct { color: #595173; }
+    .char.wrong { color: #c84268; background: rgba(255, 164, 190, .48); box-shadow: inset 0 -1px rgba(200, 66, 104, .45); }
+    .char.skipped { color: #a7a2b4; }
+    .char.current { color: #7f66b0; background: rgba(196, 178, 235, .28); box-shadow: inset 0 -2px #b794d5; }
+    .char.current::before { position: absolute; top: .13em; bottom: .13em; left: -2px; width: 2px; border-radius: 2px; background: #a57dc9; content: ""; animation: caret-blink 1s step-end infinite; }
+    .char.selected { color: #624f8d; background: rgba(190, 165, 232, .38); outline: 1px solid rgba(166, 137, 216, .38); }
+    .card-hint { margin: 11px 0 0; color: #a19aae; font-size: 11px; text-align: center; }
+    .progress-card { padding: 15px 18px 14px; border: 1px solid rgba(255,255,255,.72); border-radius: 24px; background: rgba(255,250,255,.74); box-shadow: 0 13px 35px rgba(54, 45, 87, .12); backdrop-filter: blur(20px); }
+    .progress-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+    .progress-head span:first-child { color: #77718e; font-size: 12px; font-weight: 850; }
+    #progressPercent { color: #d4749c; font-size: 13px; font-weight: 900; }
+    .hearts { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
+    .heart-unit { color: #e9dce8; font-size: clamp(16px, 4.8vw, 22px); line-height: 1; text-align: center; transition: color .25s, transform .25s; }
+    .heart-unit.lit { color: #f18cab; transform: translateY(-1px) scale(1.06); text-shadow: 0 3px 8px rgba(239, 130, 166, .24); }
+    .stats-row { display: flex; align-items: center; justify-content: center; gap: 28px; padding-top: 13px; }
+    .stat { display: flex; align-items: center; gap: 7px; color: #8c859e; font-size: 11px; }
+    .stat b { color: #5d5678; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .stat-icon { color: #e996b0; font-size: 14px; }
+    #finishCard { padding: 20px; border: 1px solid rgba(255,255,255,.86); border-radius: 24px; background: rgba(255,250,255,.9); box-shadow: 0 15px 45px rgba(54, 45, 87, .16); text-align: center; animation: rise-in .5s cubic-bezier(.2,.8,.3,1) both; }
+    #finishCard .finish-heart { color: #f18cab; font-size: 29px; animation: heart-pop .75s ease-in-out infinite alternate; }
+    #finishCard h2 { margin: 4px 0 3px; font-size: 20px; }
+    #finishCard p { margin: 0; color: #8c859e; font-size: 12px; }
+    .finish-stats { display: flex; justify-content: center; gap: 25px; padding: 13px 0 15px; }
+    .finish-stat b { display: block; color: #5c527b; font-size: 20px; font-variant-numeric: tabular-nums; }
+    .finish-stat span { color: #9891a8; font-size: 10px; }
+    .finish-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .finish-actions button { min-height: 43px; flex: 1; padding: 0 12px; border-radius: 14px; font-size: 12px; }
+    .finish-actions #downloadCardButton { flex-basis: 100%; }
+    .practice-bottom { width: min(100%, 760px); margin: 0 auto; color: rgba(255,255,255,.88); font-size: 11px; text-align: center; text-shadow: 0 1px 9px rgba(41, 34, 78, .2); }
+
+    .input-catcher {
+      position: fixed;
+      z-index: 3;
+      left: 14px;
+      bottom: max(3px, env(safe-area-inset-bottom));
+      width: calc(100% - 28px);
+      height: 42px;
+      resize: none;
+      opacity: .015;
+      border: 0;
+      outline: 0;
+      color: transparent;
+      background: transparent;
+      caret-color: transparent;
+      pointer-events: none;
+    }
+    .input-catcher:focus { opacity: .015; }
+
+    .sheet-backdrop { position: fixed; z-index: 10; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 18px 12px 0; background: rgba(40, 34, 66, .32); backdrop-filter: blur(5px); animation: fade-in .18s ease; }
+    .sheet {
+      width: min(100%, 520px);
+      max-height: min(86svh, 760px);
+      overflow-y: auto;
+      padding: 11px 20px max(25px, env(safe-area-inset-bottom));
+      border: 1px solid rgba(255,255,255,.9);
+      border-bottom: 0;
+      border-radius: 27px 27px 0 0;
+      background: #fffaff;
+      box-shadow: 0 -10px 50px rgba(38, 30, 68, .2);
+      animation: sheet-up .25s cubic-bezier(.2,.8,.3,1);
+    }
+    .sheet-grabber { width: 38px; height: 4px; margin: 0 auto 16px; border-radius: 99px; background: #e7dfe9; }
+    .sheet-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .sheet-title-row h2 { margin: 0; font-size: 20px; }
+    .sheet-title-row p { margin: 5px 0 17px; color: #9690a6; font-size: 12px; }
+    .close-button { display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 50%; background: #f4edf5; color: #837a93; cursor: pointer; font-size: 18px; }
+    .section-label { margin: 17px 0 9px; color: #8b849c; font-size: 11px; font-weight: 850; letter-spacing: .07em; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .preset { position: relative; height: 126px; overflow: hidden; padding: 0; border: 2px solid transparent; border-radius: 18px; background: #eee7f0; cursor: pointer; text-align: left; }
+    .preset::before { position: absolute; inset: 0; background-image: var(--preview); background-position: center; background-size: cover; content: ""; transition: transform .25s; }
+    .preset:hover::before { transform: scale(1.05); }
+    .preset::after { position: absolute; inset: 35% 0 0; background: linear-gradient(transparent, rgba(31,28,58,.58)); content: ""; }
+    .preset span { position: absolute; z-index: 1; right: 10px; bottom: 9px; left: 10px; color: white; font-size: 12px; font-weight: 850; text-shadow: 0 1px 6px #231e3e80; }
+    .preset.selected { border-color: #d78dae; box-shadow: 0 0 0 3px #f9e1eb; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .upload-button { display: inline-flex; min-height: 42px; align-items: center; gap: 8px; padding: 0 13px; border: 1px solid #e8dfeb; border-radius: 13px; background: white; color: #706987; cursor: pointer; font-size: 12px; font-weight: 800; }
+    .file-name { max-width: 55%; overflow: hidden; color: #aaa3b5; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .url-row { display: flex; gap: 8px; }
+    .url-row input { min-width: 0; min-height: 42px; flex: 1; padding: 0 12px; border: 1px solid #e8dfeb; border-radius: 13px; outline: none; background: white; color: #5c5572; font-size: 12px; }
+    .url-row input:focus { border-color: #c4b3e4; }
+    .url-row button { padding: 0 15px; border: 0; border-radius: 13px; background: #efe7f8; color: #77678f; cursor: pointer; font-size: 12px; font-weight: 850; }
+    .shade-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 11px; color: #827b92; font-size: 12px; }
+    .shade-row input { grid-column: 1 / -1; width: 100%; accent-color: #c185b5; }
+    .shade-value { color: #b281a6; font-variant-numeric: tabular-nums; }
+    .sheet-note { margin: 12px 0 0; color: #aaa3b4; font-size: 10px; line-height: 1.6; }
+    .toast { position: fixed; z-index: 20; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; max-width: calc(100% - 32px); padding: 11px 16px; border: 1px solid #ffffffa8; border-radius: 999px; background: rgba(75, 64, 106, .88); color: white; font-size: 12px; box-shadow: 0 8px 24px #3d34524c; transform: translateX(-50%); animation: fade-in .18s ease; }
+
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes sheet-up { from { transform: translateY(24px); opacity: .7; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes rise-in { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes heart-pop { from { transform: scale(.94); } to { transform: scale(1.12); } }
+    @keyframes caret-blink { 50% { opacity: .12; } }
+
+    @media (min-width: 700px) {
+      .screen { padding-right: 34px; padding-left: 34px; }
+      .home-content { grid-template-columns: .9fr 1.1fr; align-items: center; gap: 35px; padding-top: clamp(62px, 12vh, 130px); }
+      .editor-card { padding: 28px; }
+      .hero-copy { align-self: center; }
+      .home-footer { padding-top: 23px; }
+      .practice-card { min-height: 320px; }
+      .sheet-backdrop { align-items: center; padding: 20px; }
+      .sheet { border-bottom: 1px solid rgba(255,255,255,.9); border-radius: 27px; }
+    }
+    @media (max-width: 380px) {
+      .screen { padding-right: 15px; padding-left: 15px; }
+      .home-content { gap: 21px; }
+      .editor-card { border-radius: 24px; }
+      .primary-button { padding: 0 15px; }
+      .background-note { font-size: 11px; }
+      .hearts { gap: 2px; }
+      .stats-row { gap: 19px; }
+    }
+    @media (max-height: 720px) and (min-width: 700px) {
+      .home-content { padding-top: 38px; }
+      .practice-main { padding-top: 12px; padding-bottom: 8px; }
+      .practice-card { min-height: 230px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ambient" aria-hidden="true"></div>
+
+  <main>
+    <section id="homeScreen" class="screen">
+      <div class="shell">
+        <header class="topbar">
+          <a class="brand" href="#" aria-label="打字么首页">
+            <span class="brand-mark" aria-hidden="true">✦</span>
+            <span><span class="brand-name">打字么</span><span class="brand-caption">TYPE A LITTLE, FEEL A LOT</span></span>
+          </a>
+          <button class="glass-button" type="button" data-open-settings><span aria-hidden="true">✿</span> 换个背景</button>
+        </header>
+
+        <div class="home-content">
+          <div class="hero-copy">
+            <p class="eyebrow">A SOFT LITTLE TYPING SPACE</p>
+            <h1>把文字<br>慢慢点亮。</h1>
+            <p>一篇喜欢的文字，一段属于自己的小小时间。慢慢打字，也慢慢收集一点心动。</p>
+          </div>
+
+          <section class="editor-card" aria-labelledby="editorTitle">
+            <div class="editor-heading">
+              <div>
+                <h2 id="editorTitle">今天想打些什么？</h2>
+                <p>粘贴一段文字，或先试试这篇小短文。</p>
+              </div>
+              <button id="sampleButton" class="sample-button" type="button">放入短文 ✨</button>
+            </div>
+            <input id="articleTitle" type="text" maxlength="40" aria-label="文章标题，可选" placeholder="给这篇美文起个名字（选填）">
+            <textarea id="articleInput" maxlength="5000" aria-label="要练习的文章" placeholder="把喜欢的文章贴在这里吧……"></textarea>
+            <div class="editor-foot">
+              <span><span class="tiny-heart" aria-hidden="true">♥</span><span id="articleCount">0 个字</span></span>
+              <span>最多 5,000 字</span>
+            </div>
+            <div id="resumeRow" class="resume-row" hidden>
+              <span>上次练习已保存</span>
+              <button id="resumeButton" class="resume-button" type="button">继续练习 →</button>
+            </div>
+            <div class="start-actions">
+              <div class="background-note"><span class="background-dot" aria-hidden="true"></span><span id="backgroundName">晨光甜梦</span></div>
+              <button id="startButton" class="primary-button" type="button">开始打字 <span aria-hidden="true">→</span></button>
+            </div>
+            <button id="saveArticleButton" class="collection-save" type="button">♡ 收藏这篇美文</button>
+            <details id="collectionSection" class="collection-section">
+              <summary><span class="collection-title">我的美文集</span><span id="collectionCount" class="collection-count">0 篇　⌄</span></summary>
+              <div id="savedArticles" class="saved-article-list"></div>
+            </details>
+          </section>
+        </div>
+        <p class="home-footer">给自己一点时间，其他的慢慢来 ♡</p>
+      </div>
+    </section>
+
+    <section id="practiceScreen" class="screen" hidden>
+      <div class="shell practice-shell">
+        <header class="practice-topbar">
+          <button id="backButton" class="round-button" type="button" aria-label="返回文章设置">←</button>
+          <div class="practice-title"><strong>这一篇，慢慢来</strong><span id="practiceLength">0 个字 · 随时可以暂停</span></div>
+          <button class="glass-button" type="button" data-open-settings><span aria-hidden="true">✿</span> 背景</button>
+        </header>
+
+        <div class="practice-main">
+          <section class="practice-card" aria-label="打字练习区">
+            <div class="card-label"><span><span class="typing-dot"></span>把光标放在喜欢的节奏里</span><span id="errorLabel">零错误</span></div>
+            <div id="readingText" tabindex="0" role="button" aria-label="文章打字区，可点击定位或拖选修改"></div>
+            <p id="typingHint" class="card-hint">点击或拖选文字可修改 · 空格和标点自动略过</p>
+          </section>
+
+          <section class="progress-card" aria-label="打字进度">
+            <div class="progress-head"><span>一点一点，快完成啦</span><span id="progressPercent">0%</span></div>
+            <div id="heartRow" class="hearts" aria-hidden="true"></div>
+            <div class="stats-row">
+              <div class="stat"><span class="stat-icon" aria-hidden="true">◷</span><span>用时</span><b id="elapsedTime">00:00</b></div>
+              <div class="stat"><span class="stat-icon" aria-hidden="true">✎</span><span>已打</span><b id="typedCount">0 / 0</b></div>
+            </div>
+          </section>
+
+          <section id="finishCard" hidden aria-live="polite">
+            <div class="finish-heart" aria-hidden="true">♥</div>
+            <h2>这篇文字，被你点亮了</h2>
+            <p>点选上方文字还可以修改，错字会用粉色标出。</p>
+            <div class="finish-stats">
+              <div class="finish-stat"><b id="finalTime">00:00</b><span>完成用时</span></div>
+              <div class="finish-stat"><b id="finalSpeed">0</b><span>字 / 分钟</span></div>
+              <div class="finish-stat"><b id="finalAccuracy">100%</b><span>准确率</span></div>
+            </div>
+            <div class="finish-actions">
+              <button id="replayButton" class="primary-button" type="button">再打一次</button>
+              <button id="changeArticleButton" class="secondary-button" type="button">换篇文章</button>
+              <button id="downloadCardButton" class="secondary-button" type="button">下载打卡图 ✨</button>
+            </div>
+          </section>
+        </div>
+        <p class="practice-bottom">每一个认真打下的字，都算数 ♡</p>
+      </div>
+      <textarea id="typingInput" class="input-catcher" aria-label="打字输入框" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text"></textarea>
+    </section>
+  </main>
+
+  <div id="settingsBackdrop" class="sheet-backdrop" hidden>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-title-row">
+        <div><h2 id="sheetTitle">布置你的小天地</h2><p>选一张喜欢的背景，开始就会更有心情。</p></div>
+        <button id="closeSettings" class="close-button" type="button" aria-label="关闭背景设置">×</button>
+      </div>
+      <p class="section-label">挑一张背景</p>
+      <div class="preset-grid">
+        <button class="preset" type="button" data-preset="dream" style="--preview: url('assets/dream-window.png')"><span>晨光甜梦</span></button>
+        <button class="preset" type="button" data-preset="moon" style="--preview: url('assets/moon-bear.png')"><span>星夜熊宝</span></button>
+      </div>
+      <p class="section-label">用自己的图片</p>
+      <div class="setting-row">
+        <label class="upload-button" for="backgroundFile"><span aria-hidden="true">＋</span> 上传图片 / GIF</label>
+        <span id="fileName" class="file-name">GIF 会保留循环动画</span>
+        <input id="backgroundFile" type="file" accept="image/*,.gif" hidden>
+      </div>
+      <p class="section-label">或粘贴图片网址</p>
+      <div class="url-row"><input id="backgroundUrl" type="url" inputmode="url" placeholder="https://… 图片或 GIF 地址" aria-label="图片网址"><button id="applyUrl" type="button">使用</button></div>
+      <p class="section-label">背景柔和度</p>
+      <div class="shade-row"><span>调节背景遮罩</span><span id="shadeValue" class="shade-value">12%</span><input id="shadeSlider" type="range" min="4" max="40" value="12" aria-label="背景遮罩浓度"></div>
+      <p class="sheet-note">自选图片仅在当前浏览器中使用。动图上传后会保持播放。</p>
+    </section>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEYS = { article: "datizme.article.v1", title: "datizme.title.v1", articles: "datizme.articles.v1", background: "datizme.background.v1", shade: "datizme.shade.v1", session: "datizme.session.v1" };
+      const PRESETS = {
+        dream: { name: "晨光甜梦", url: "assets/dream-window.png" },
+        moon: { name: "星夜熊宝", url: "assets/moon-bear.png" }
+      };
+      const SAMPLE = "夜色慢慢落进湖面，星星就一颗一颗亮了起来。小熊坐在月亮船里，抱着一颗软乎乎的星星，听水波轻轻讲着晚安。远处的花朵睡着了，灯火还醒着。它想，今天已经很好了，明天也会有新的光。";
+      const skippedCharacterPattern = /[\s\p{P}]/u;
+      const $ = (selector) => document.querySelector(selector);
+      const homeScreen = $("#homeScreen");
+      const practiceScreen = $("#practiceScreen");
+      const articleInput = $("#articleInput");
+      const articleTitle = $("#articleTitle");
+      const typingInput = $("#typingInput");
+      const readingText = $("#readingText");
+      const finishCard = $("#finishCard");
+      const settingsBackdrop = $("#settingsBackdrop");
+      let targetChars = [];
+      let typedChars = [];
+      let requiredIndices = [];
+      let cursorIndex = 0;
+      let selectionAnchorIndex = null;
+      let timerStartedAt = 0;
+      let completedElapsed = 0;
+      let lastSavedElapsedSecond = -1;
+      let timerInterval = 0;
+      let isComposing = false;
+      let pendingCompositionInput = "";
+      let pointerSelection = null;
+      let ignoreNextClick = false;
+      let toastTimeout = 0;
+      let uploadedObjectUrl = "";
+      let activeBackground = "dream";
+      let backgroundUrl = PRESETS.dream.url;
+      let savedSession = null;
+      let storageWarningShown = false;
+
+      function readStored(key, fallback) {
+        try { return localStorage.getItem(key) ?? fallback; }
+        catch { return fallback; }
+      }
+      function saveStored(key, value) {
+        try {
+          localStorage.setItem(key, value);
+          return true;
+        } catch {
+          if (!storageWarningShown) showToast("浏览器存储空间不足，这项内容暂时没保存");
+          storageWarningShown = true;
+          return false;
+        }
+      }
+      function removeStored(key) {
+        try { localStorage.removeItem(key); }
+        catch { showToast("无法清除这条本机进度记录"); }
+      }
+      function applyBackground(url, label, mode = "custom") {
+        backgroundUrl = url;
+        activeBackground = mode;
+        document.documentElement.style.setProperty("--bg-image", `url(${JSON.stringify(url)})`);
+        $("#backgroundName").textContent = label;
+        $("#fileName").textContent = mode === "upload" ? label : "GIF 会保留循环动画";
+        document.querySelectorAll(".preset").forEach((button) => {
+          button.classList.toggle("selected", button.dataset.preset === mode);
+        });
+        if (mode !== "upload") saveStored(STORAGE_KEYS.background, mode === "custom" ? JSON.stringify({ mode, url, label }) : JSON.stringify({ mode }));
+      }
+      function restorePreferences() {
+        const savedArticle = readStored(STORAGE_KEYS.article, "");
+        articleInput.value = savedArticle;
+        articleTitle.value = readStored(STORAGE_KEYS.title, "");
+        updateArticleCount();
+        const savedShade = Number(readStored(STORAGE_KEYS.shade, "12"));
+        const shade = Number.isFinite(savedShade) ? Math.min(40, Math.max(4, savedShade)) : 12;
+        $("#shadeSlider").value = String(shade);
+        setShade(shade, false);
+        try {
+          const saved = JSON.parse(readStored(STORAGE_KEYS.background, "null"));
+          if (saved?.mode === "dream" || saved?.mode === "moon") applyBackground(PRESETS[saved.mode].url, PRESETS[saved.mode].name, saved.mode);
+          else if (saved?.mode === "custom" && /^https?:\/\//i.test(saved.url)) applyBackground(saved.url, saved.label || "自选背景", "custom");
+          else applyBackground(PRESETS.dream.url, PRESETS.dream.name, "dream");
+        } catch {
+          applyBackground(PRESETS.dream.url, PRESETS.dream.name, "dream");
+        }
+        refreshSavedSession();
+        $("#collectionSection").open = readSavedArticles().length > 0;
+        renderSavedArticles();
+      }
+      function readSavedArticles() {
+        try {
+          const stored = JSON.parse(readStored(STORAGE_KEYS.articles, "[]"));
+          return Array.isArray(stored) ? stored.filter((entry) => entry && typeof entry.id === "string" && typeof entry.title === "string" && typeof entry.article === "string") : [];
+        } catch {
+          return [];
+        }
+      }
+      function renderSavedArticles() {
+        const articles = readSavedArticles().sort((left, right) => Number(right.savedAt) - Number(left.savedAt));
+        const list = $("#savedArticles");
+        $("#collectionCount").textContent = `${articles.length} 篇　${$("#collectionSection").open ? "⌃" : "⌄"}`;
+        if (!articles.length) {
+          const empty = document.createElement("p");
+          empty.className = "saved-empty";
+          empty.textContent = "还没有收藏。把喜欢的文章贴在上面，点一下「收藏这篇美文」。";
+          list.replaceChildren(empty);
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        articles.forEach((entry) => {
+          const card = document.createElement("article");
+          card.className = "saved-article";
+          const content = document.createElement("div");
+          content.className = "saved-article-main";
+          const title = document.createElement("h3");
+          title.textContent = entry.title;
+          const preview = document.createElement("p");
+          preview.textContent = Array.from(entry.article).slice(0, 68).join("");
+          const metadata = document.createElement("small");
+          const wordCount = Array.from(entry.article).length;
+          const savedDate = Number(entry.savedAt) ? new Date(Number(entry.savedAt)).toLocaleDateString("zh-CN") : "已收藏";
+          metadata.textContent = `${wordCount.toLocaleString("zh-CN")} 字 · ${savedDate}`;
+          content.append(title, preview, metadata);
+
+          const actions = document.createElement("div");
+          actions.className = "saved-article-actions";
+          const open = document.createElement("button");
+          open.type = "button";
+          open.className = "saved-open";
+          open.dataset.articleAction = "open";
+          open.dataset.id = entry.id;
+          open.textContent = "打开打字 →";
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "saved-remove";
+          remove.dataset.articleAction = "remove";
+          remove.dataset.id = entry.id;
+          remove.setAttribute("aria-label", `移除收藏：${entry.title}`);
+          remove.textContent = "×";
+          actions.append(open, remove);
+          card.append(content, actions);
+          fragment.append(card);
+        });
+        list.replaceChildren(fragment);
+      }
+      function saveArticleToCollection() {
+        const article = articleInput.value.trim();
+        if (!article) {
+          showToast("先粘贴一篇喜欢的文章吧 ♡");
+          articleInput.focus();
+          return;
+        }
+        const firstLine = article.split(/\r?\n/).map((line) => line.trim()).find(Boolean) || article;
+        const previewTitle = Array.from(firstLine).slice(0, 20).join("");
+        const title = articleTitle.value.trim() || `${previewTitle}${Array.from(firstLine).length > 20 ? "…" : ""}`;
+        const articles = readSavedArticles();
+        const existing = articles.find((entry) => entry.article === article);
+        const savedArticle = {
+          id: existing?.id || globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          title,
+          article,
+          savedAt: Date.now(),
+        };
+        const updated = existing ? articles.map((entry) => entry.id === existing.id ? savedArticle : entry) : [savedArticle, ...articles];
+        if (!saveStored(STORAGE_KEYS.articles, JSON.stringify(updated))) return;
+        renderSavedArticles();
+        $("#collectionSection").open = true;
+        $("#collectionCount").textContent = `${updated.length} 篇　⌃`;
+        showToast(existing ? "这篇美文已更新收藏 ♡" : "已经收进你的美文集啦 ♡");
+      }
+      function openSavedArticle(id) {
+        const entry = readSavedArticles().find((article) => article.id === id);
+        if (!entry) return;
+        articleTitle.value = entry.title;
+        articleInput.value = entry.article;
+        updateStoredTitle();
+        updateArticleCount();
+        startTyping();
+      }
+      function updateStoredTitle() {
+        saveStored(STORAGE_KEYS.title, articleTitle.value);
+      }
+      function refreshSavedSession() {
+        try {
+          savedSession = JSON.parse(readStored(STORAGE_KEYS.session, "null"));
+          if (!savedSession || typeof savedSession.article !== "string" || !Array.isArray(savedSession.typedChars)) savedSession = null;
+        } catch {
+          savedSession = null;
+        }
+        $("#resumeRow").hidden = !savedSession;
+      }
+      function updateArticleCount() {
+        const count = Array.from(articleInput.value).length;
+        $("#articleCount").textContent = `${count.toLocaleString("zh-CN")} 个字`;
+        saveStored(STORAGE_KEYS.article, articleInput.value);
+      }
+      function formatTime(milliseconds) {
+        const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+        const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+        const seconds = (totalSeconds % 60).toString().padStart(2, "0");
+        return `${minutes}:${seconds}`;
+      }
+      function elapsedMilliseconds() {
+        return timerStartedAt ? performance.now() - timerStartedAt : completedElapsed;
+      }
+      function updateTimer() {
+        const elapsed = elapsedMilliseconds();
+        $("#elapsedTime").textContent = formatTime(elapsed);
+        const elapsedSecond = Math.floor(elapsed / 1000);
+        if (elapsedSecond > lastSavedElapsedSecond) saveTypingState();
+      }
+      function saveTypingState() {
+        if (!targetChars.length) return;
+        const elapsed = elapsedMilliseconds();
+        const session = {
+          article: targetChars.join(""),
+          title: articleTitle.value,
+          typedChars,
+          cursorIndex,
+          selectionAnchorIndex,
+          elapsedMs: elapsed,
+          savedAt: Date.now(),
+        };
+        if (!saveStored(STORAGE_KEYS.session, JSON.stringify(session))) return;
+        savedSession = session;
+        lastSavedElapsedSecond = Math.floor(elapsed / 1000);
+        $("#resumeRow").hidden = false;
+      }
+      function pauseTimer() {
+        completedElapsed = elapsedMilliseconds();
+        timerStartedAt = 0;
+        clearInterval(timerInterval);
+        timerInterval = 0;
+        updateTimer();
+        saveTypingState();
+      }
+      function nextRequiredIndex(index) {
+        return requiredIndices.find((requiredIndex) => requiredIndex >= index) ?? targetChars.length;
+      }
+      function previousRequiredIndex(index) {
+        for (let position = requiredIndices.length - 1; position >= 0; position -= 1) {
+          if (requiredIndices[position] < index) return requiredIndices[position];
+        }
+        return null;
+      }
+      function completedCount() {
+        return requiredIndices.reduce((count, index) => count + Number(typedChars[index] !== null), 0);
+      }
+      function errorCount() {
+        return requiredIndices.reduce((count, index) => count + Number(typedChars[index] !== null && typedChars[index] !== targetChars[index]), 0);
+      }
+      function updateFinalAccuracy() {
+        const total = requiredIndices.length;
+        const accuracy = total ? Math.round((total - errorCount()) / total * 100) : 100;
+        $("#finalAccuracy").textContent = `${accuracy}%`;
+      }
+      function selectionBounds() {
+        if (selectionAnchorIndex === null || selectionAnchorIndex === cursorIndex) return null;
+        return [Math.min(selectionAnchorIndex, cursorIndex), Math.max(selectionAnchorIndex, cursorIndex)];
+      }
+      function setCaretToCharacter(index) {
+        cursorIndex = nextRequiredIndex(index);
+        selectionAnchorIndex = null;
+      }
+      function setRangeBetweenCharacters(startIndex, endIndex) {
+        if (startIndex <= endIndex) {
+          selectionAnchorIndex = startIndex;
+          cursorIndex = endIndex + 1;
+        } else {
+          selectionAnchorIndex = startIndex + 1;
+          cursorIndex = endIndex;
+        }
+      }
+      function renderTyping() {
+        const fragment = document.createDocumentFragment();
+        const bounds = selectionBounds();
+        targetChars.forEach((targetChar, index) => {
+          const span = document.createElement("span");
+          const typedChar = typedChars[index];
+          span.className = "char";
+          span.dataset.index = String(index);
+          span.textContent = typedChar === null ? targetChar : typedChar;
+          if (skippedCharacterPattern.test(targetChar)) span.classList.add("skipped");
+          else if (typedChar !== null) span.classList.add(typedChar === targetChar ? "correct" : "wrong");
+          if (bounds && index >= bounds[0] && index < bounds[1]) span.classList.add("selected");
+          else if (index === cursorIndex && cursorIndex < targetChars.length) span.classList.add("current");
+          fragment.append(span);
+        });
+        readingText.replaceChildren(fragment);
+        const done = completedCount();
+        const total = requiredIndices.length;
+        const amount = total ? done / total : 1;
+        $("#progressPercent").textContent = `${Math.floor(amount * 100)}%`;
+        $("#typedCount").textContent = `${done} / ${total}`;
+        $("#errorLabel").textContent = "错字可回头修改";
+        [...$("#heartRow").children].forEach((heart, index) => heart.classList.toggle("lit", amount >= (index + 1) / 12));
+        if (cursorIndex < targetChars.length) {
+          requestAnimationFrame(() => readingText.querySelector(".current")?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }));
+        }
+        if (!finishCard.hidden && done < total) {
+          finishCard.hidden = true;
+          if (!timerStartedAt) timerStartedAt = performance.now() - completedElapsed;
+          if (!timerInterval) timerInterval = window.setInterval(updateTimer, 100);
+        }
+        if (done === total) finishTyping();
+        else if (!finishCard.hidden) updateFinalAccuracy();
+        saveTypingState();
+      }
+      function initializeHearts() {
+        const row = $("#heartRow");
+        row.replaceChildren(...Array.from({ length: 12 }, () => {
+          const heart = document.createElement("span");
+          heart.className = "heart-unit";
+          heart.textContent = "♥";
+          return heart;
+        }));
+      }
+      function startTyping() {
+        const cleanArticle = articleInput.value.trim();
+        if (!cleanArticle) {
+          showToast("先放一段想练习的文字吧 ♡");
+          articleInput.focus();
+          return;
+        }
+        targetChars = Array.from(cleanArticle);
+        requiredIndices = targetChars.reduce((indices, char, index) => {
+          if (!skippedCharacterPattern.test(char)) indices.push(index);
+          return indices;
+        }, []);
+        typedChars = Array(targetChars.length).fill(null);
+        cursorIndex = nextRequiredIndex(0);
+        selectionAnchorIndex = null;
+        timerStartedAt = 0;
+        completedElapsed = 0;
+        lastSavedElapsedSecond = -1;
+        clearInterval(timerInterval);
+        timerInterval = 0;
+        typingInput.value = "";
+        pendingCompositionInput = "";
+        $("#practiceLength").textContent = `${requiredIndices.length.toLocaleString("zh-CN")} 个字 · 进度自动保存`;
+        $("#typingHint").hidden = false;
+        finishCard.hidden = true;
+        homeScreen.hidden = true;
+        practiceScreen.hidden = false;
+        initializeHearts();
+        renderTyping();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      function resumeTyping() {
+        if (!savedSession) {
+          refreshSavedSession();
+          if (!savedSession) return;
+        }
+        targetChars = Array.from(savedSession.article);
+        if (savedSession.typedChars.length !== targetChars.length) {
+          savedSession = null;
+          removeStored(STORAGE_KEYS.session);
+          refreshSavedSession();
+          return;
+        }
+        requiredIndices = targetChars.reduce((indices, char, index) => {
+          if (!skippedCharacterPattern.test(char)) indices.push(index);
+          return indices;
+        }, []);
+        typedChars = savedSession.typedChars.map((char) => char === null || typeof char === "string" ? char : null);
+        cursorIndex = Math.min(targetChars.length, Math.max(0, Number(savedSession.cursorIndex) || 0));
+        selectionAnchorIndex = savedSession.selectionAnchorIndex === null || savedSession.selectionAnchorIndex === undefined
+          ? null
+          : Math.min(targetChars.length, Math.max(0, Number(savedSession.selectionAnchorIndex) || 0));
+        completedElapsed = Math.max(0, Number(savedSession.elapsedMs) || 0);
+        lastSavedElapsedSecond = Math.floor(completedElapsed / 1000);
+        timerStartedAt = 0;
+        clearInterval(timerInterval);
+        timerInterval = 0;
+        typingInput.value = "";
+        articleInput.value = savedSession.article;
+        if (typeof savedSession.title === "string") articleTitle.value = savedSession.title;
+        updateStoredTitle();
+        updateArticleCount();
+        $("#practiceLength").textContent = `${requiredIndices.length.toLocaleString("zh-CN")} 个字 · 进度自动保存`;
+        $("#typingHint").hidden = completedCount() > 0;
+        finishCard.hidden = true;
+        homeScreen.hidden = true;
+        practiceScreen.hidden = false;
+        initializeHearts();
+        renderTyping();
+        updateTimer();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      function insertText(text) {
+        const inputChars = Array.from(text).filter((char) => !skippedCharacterPattern.test(char));
+        if (!inputChars.length || !requiredIndices.length) return;
+        const bounds = selectionBounds();
+        const selectedIndices = bounds ? requiredIndices.filter((index) => index >= bounds[0] && index < bounds[1]) : [];
+        const startIndex = selectedIndices[0] ?? nextRequiredIndex(bounds ? bounds[1] : cursorIndex);
+        if (startIndex >= targetChars.length) return;
+        if (timerStartedAt === 0) {
+          timerStartedAt = performance.now() - completedElapsed;
+          if (!timerInterval) timerInterval = window.setInterval(updateTimer, 100);
+          $("#typingHint").hidden = true;
+        }
+        selectedIndices.forEach((index) => { typedChars[index] = null; });
+        let position = startIndex;
+        inputChars.forEach((char) => {
+          const index = nextRequiredIndex(position);
+          if (index < targetChars.length) {
+            typedChars[index] = char;
+            position = index + 1;
+          }
+        });
+        cursorIndex = nextRequiredIndex(position);
+        selectionAnchorIndex = null;
+        renderTyping();
+      }
+      function deleteAt(direction) {
+        const bounds = selectionBounds();
+        if (bounds) {
+          requiredIndices.forEach((index) => {
+            if (index >= bounds[0] && index < bounds[1]) typedChars[index] = null;
+          });
+          cursorIndex = nextRequiredIndex(bounds[0]);
+          selectionAnchorIndex = null;
+          renderTyping();
+          return;
+        }
+        const index = direction < 0 ? previousRequiredIndex(cursorIndex) : nextRequiredIndex(cursorIndex);
+        if (index === null || index >= targetChars.length) return;
+        typedChars[index] = null;
+        cursorIndex = index;
+        renderTyping();
+      }
+      function moveCaret(direction, extendSelection = false) {
+        const bounds = selectionBounds();
+        if (bounds && !extendSelection) {
+          cursorIndex = direction < 0 ? bounds[0] : bounds[1];
+          selectionAnchorIndex = null;
+          renderTyping();
+          return;
+        }
+        if (extendSelection && selectionAnchorIndex === null) selectionAnchorIndex = cursorIndex;
+        if (direction < 0) cursorIndex = previousRequiredIndex(cursorIndex) ?? (requiredIndices[0] ?? 0);
+        else cursorIndex = nextRequiredIndex(cursorIndex + 1);
+        if (!extendSelection) selectionAnchorIndex = null;
+        renderTyping();
+      }
+      function handleCommittedText(text) {
+        if (text) insertText(text);
+      }
+      function handleInput(event) {
+        if (isComposing || event?.isComposing || !typingInput.value) return;
+        const input = typingInput.value;
+        typingInput.value = "";
+        if (pendingCompositionInput && input === pendingCompositionInput) {
+          pendingCompositionInput = "";
+          return;
+        }
+        handleCommittedText(input);
+      }
+      function finishTyping() {
+        if (!finishCard.hidden) {
+          updateFinalAccuracy();
+          return;
+        }
+        clearInterval(timerInterval);
+        timerInterval = 0;
+        updateTimer();
+        const elapsed = elapsedMilliseconds();
+        completedElapsed = elapsed;
+        const speedElapsed = Math.max(elapsed, 1000);
+        const minutes = speedElapsed / 60000;
+        $("#finalTime").textContent = formatTime(elapsed);
+        $("#finalSpeed").textContent = String(Math.round(requiredIndices.length / minutes));
+        updateFinalAccuracy();
+        finishCard.hidden = false;
+        $("#typingHint").hidden = true;
+        typingInput.blur();
+        saveTypingState();
+        requestAnimationFrame(() => finishCard.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+      }
+      function wrapCanvasText(context, text, maxWidth, maxLines) {
+        const lines = [];
+        let line = "";
+        for (const char of Array.from(text)) {
+          const nextLine = line + char;
+          if (line && context.measureText(nextLine).width > maxWidth) {
+            lines.push(line);
+            line = char;
+            if (lines.length === maxLines) break;
+          } else {
+            line = nextLine;
+          }
+        }
+        if (line && lines.length < maxLines) lines.push(line);
+        const visibleText = Array.from(lines.join("")).length;
+        if (visibleText < Array.from(text).length && lines.length) {
+          let lastLine = lines[lines.length - 1];
+          while (lastLine && context.measureText(`${lastLine}…`).width > maxWidth) lastLine = Array.from(lastLine).slice(0, -1).join("");
+          lines[lines.length - 1] = `${lastLine}…`;
+        }
+        return lines;
+      }
+      async function downloadCheckInCard() {
+        if (document.fonts?.ready) await document.fonts.ready;
+        const canvas = document.createElement("canvas");
+        canvas.width = 1080;
+        canvas.height = 1350;
+        const context = canvas.getContext("2d");
+        if (!context) {
+          showToast("打卡图生成失败，请再试一次");
+          return;
+        }
+
+        const background = context.createLinearGradient(0, 0, 1080, 1350);
+        background.addColorStop(0, "#f7efff");
+        background.addColorStop(.52, "#fff6f4");
+        background.addColorStop(1, "#fce8f0");
+        context.fillStyle = background;
+        context.fillRect(0, 0, canvas.width, canvas.height);
+
+        const glow = context.createRadialGradient(850, 170, 20, 850, 170, 400);
+        glow.addColorStop(0, "rgba(255,255,255,.82)");
+        glow.addColorStop(1, "rgba(255,255,255,0)");
+        context.fillStyle = glow;
+        context.fillRect(400, 0, 680, 540);
+
+        context.fillStyle = "#ae8fc4";
+        context.font = "700 24px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        context.fillText("打字么 · 一点一点，慢慢点亮", 78, 93);
+        context.fillStyle = "#443c60";
+        context.font = "800 58px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        context.fillText("今天的文字练习", 76, 188);
+        context.fillStyle = "#91849d";
+        context.font = "400 25px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        context.fillText("我把这一小段时间，留给了喜欢的文字。", 80, 236);
+
+        context.fillStyle = "#f08ead";
+        context.font = "64px sans-serif";
+        context.fillText("♥", 900, 152);
+        context.fillStyle = "rgba(247, 179, 198, .74)";
+        context.font = "32px sans-serif";
+        context.fillText("✦", 840, 255);
+        context.fillText("✧", 980, 285);
+        context.fillText("✧", 1000, 98);
+
+        context.beginPath();
+        context.roundRect(64, 310, 952, 410, 34);
+        context.fillStyle = "rgba(255,255,255,.78)";
+        context.fill();
+        context.strokeStyle = "rgba(255,255,255,.95)";
+        context.lineWidth = 2;
+        context.stroke();
+        context.fillStyle = "#c185aa";
+        context.font = "700 22px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        context.fillText("今日原文摘录", 104, 370);
+        context.fillStyle = "#655c79";
+        context.font = "500 32px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        const excerpt = targetChars.slice(0, 110).join("");
+        const excerptLines = wrapCanvasText(context, excerpt, 850, 6);
+        excerptLines.forEach((line, index) => context.fillText(line, 104, 432 + index * 53));
+
+        const statistics = [
+          { label: "完成用时", value: $("#finalTime").textContent, icon: "◷" },
+          { label: "练习字数", value: `${requiredIndices.length.toLocaleString("zh-CN")} 字`, icon: "♡" },
+          { label: "打字速度", value: `${$("#finalSpeed").textContent} 字/分`, icon: "✎" },
+          { label: "准确率", value: $("#finalAccuracy").textContent, icon: "✦" },
+        ];
+        statistics.forEach((stat, index) => {
+          const column = index % 2;
+          const row = Math.floor(index / 2);
+          const x = 64 + column * 488;
+          const y = 760 + row * 174;
+          context.beginPath();
+          context.roundRect(x, y, 464, 148, 26);
+          context.fillStyle = "rgba(255,255,255,.7)";
+          context.fill();
+          context.fillStyle = "#df9ab5";
+          context.font = "36px sans-serif";
+          context.fillText(stat.icon, x + 28, y + 55);
+          context.fillStyle = "#92869e";
+          context.font = "600 20px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+          context.fillText(stat.label, x + 82, y + 48);
+          context.fillStyle = "#514766";
+          context.font = "800 38px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+          context.fillText(stat.value, x + 82, y + 103, 350);
+        });
+
+        context.fillStyle = "#9b8ca6";
+        context.font = "500 21px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        context.textAlign = "center";
+        context.fillText("给自己一点时间，其他的慢慢来 ♡", 540, 1248);
+        context.fillStyle = "#b4a6bd";
+        context.font = "500 16px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        context.fillText("打字么 · 把每个认真打下的字都记下来", 540, 1290);
+        context.textAlign = "left";
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!blob) {
+          showToast("打卡图生成失败，请再试一次");
+          return;
+        }
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = `打字么-打卡-${new Date().toISOString().slice(0, 10)}.png`;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        showToast("打卡图已经下载好啦 ♡");
+      }
+      function backToHome() {
+        pauseTimer();
+        typingInput.blur();
+        practiceScreen.hidden = true;
+        homeScreen.hidden = false;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      function openSettings() {
+        settingsBackdrop.hidden = false;
+        $("#closeSettings").focus();
+      }
+      function closeSettings() {
+        settingsBackdrop.hidden = true;
+      }
+      function setShade(value, shouldSave = true) {
+        const normalized = Math.min(40, Math.max(4, Number(value)));
+        document.documentElement.style.setProperty("--shade", String(normalized / 100));
+        $("#shadeValue").textContent = `${normalized}%`;
+        $("#shadeSlider").value = String(normalized);
+        if (shouldSave) saveStored(STORAGE_KEYS.shade, String(normalized));
+      }
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(toastTimeout);
+        toastTimeout = window.setTimeout(() => { toast.hidden = true; }, 2500);
+      }
+      function usePreset(mode) {
+        const preset = PRESETS[mode];
+        if (uploadedObjectUrl) {
+          URL.revokeObjectURL(uploadedObjectUrl);
+          uploadedObjectUrl = "";
+        }
+        applyBackground(preset.url, preset.name, mode);
+      }
+
+      articleInput.addEventListener("input", updateArticleCount);
+      articleTitle.addEventListener("input", updateStoredTitle);
+      $("#sampleButton").addEventListener("click", () => {
+        articleInput.value = SAMPLE;
+        articleTitle.value = "";
+        updateStoredTitle();
+        updateArticleCount();
+        articleInput.focus();
+      });
+      $("#saveArticleButton").addEventListener("click", saveArticleToCollection);
+      $("#collectionSection").addEventListener("toggle", renderSavedArticles);
+      $("#savedArticles").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-article-action]");
+        if (!button) return;
+        const id = button.dataset.id;
+        if (button.dataset.articleAction === "open") {
+          openSavedArticle(id);
+          return;
+        }
+        if (button.dataset.articleAction === "remove") {
+          const entry = readSavedArticles().find((article) => article.id === id);
+          if (!entry || !window.confirm(`从美文集中移除「${entry.title}」吗？`)) return;
+          const remaining = readSavedArticles().filter((article) => article.id !== id);
+          if (!saveStored(STORAGE_KEYS.articles, JSON.stringify(remaining))) return;
+          renderSavedArticles();
+          showToast("已从美文集中移除");
+        }
+      });
+      $("#startButton").addEventListener("click", startTyping);
+      $("#backButton").addEventListener("click", backToHome);
+      $("#replayButton").addEventListener("click", startTyping);
+      $("#resumeButton").addEventListener("click", resumeTyping);
+      $("#downloadCardButton").addEventListener("click", downloadCheckInCard);
+      $("#changeArticleButton").addEventListener("click", () => {
+        backToHome();
+        removeStored(STORAGE_KEYS.session);
+        savedSession = null;
+        $("#resumeRow").hidden = true;
+        articleTitle.value = "";
+        updateStoredTitle();
+      });
+      readingText.addEventListener("click", (event) => {
+        if (ignoreNextClick) {
+          ignoreNextClick = false;
+          return;
+        }
+        const character = event.target.closest(".char");
+        if (character) {
+          setCaretToCharacter(Number(character.dataset.index));
+          renderTyping();
+        }
+        typingInput.focus({ preventScroll: true });
+      });
+      readingText.addEventListener("pointerdown", (event) => {
+        const character = event.target.closest(".char");
+        if (!character) return;
+        pointerSelection = {
+          index: Number(character.dataset.index),
+          x: event.clientX,
+          y: event.clientY,
+          pointerType: event.pointerType,
+          moved: false,
+        };
+        if (readingText.setPointerCapture) readingText.setPointerCapture(event.pointerId);
+      });
+      readingText.addEventListener("pointermove", (event) => {
+        if (!pointerSelection) return;
+        const distanceX = Math.abs(event.clientX - pointerSelection.x);
+        const distanceY = Math.abs(event.clientY - pointerSelection.y);
+        if (!pointerSelection.moved && Math.hypot(distanceX, distanceY) < 7) return;
+        if (pointerSelection.pointerType === "touch" && distanceY > distanceX * 1.2) {
+          pointerSelection = null;
+          return;
+        }
+        pointerSelection.moved = true;
+        const character = document.elementFromPoint(event.clientX, event.clientY)?.closest(".char");
+        if (!character) return;
+        setRangeBetweenCharacters(pointerSelection.index, Number(character.dataset.index));
+        renderTyping();
+      });
+      readingText.addEventListener("pointerup", (event) => {
+        if (!pointerSelection) return;
+        const selection = pointerSelection;
+        pointerSelection = null;
+        const character = document.elementFromPoint(event.clientX, event.clientY)?.closest(".char");
+        if (selection.moved && character) {
+          setRangeBetweenCharacters(selection.index, Number(character.dataset.index));
+          ignoreNextClick = true;
+          window.setTimeout(() => { ignoreNextClick = false; }, 0);
+        } else {
+          setCaretToCharacter(selection.index);
+        }
+        renderTyping();
+        typingInput.focus({ preventScroll: true });
+      });
+      readingText.addEventListener("pointercancel", () => { pointerSelection = null; });
+      readingText.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          typingInput.focus({ preventScroll: true });
+        }
+      });
+      typingInput.addEventListener("keydown", (event) => {
+        if (isComposing || event.isComposing) return;
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+          event.preventDefault();
+          selectionAnchorIndex = 0;
+          cursorIndex = targetChars.length;
+          renderTyping();
+          return;
+        }
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          moveCaret(event.key === "ArrowLeft" ? -1 : 1, event.shiftKey);
+        } else if (event.key === "Home" || event.key === "End") {
+          event.preventDefault();
+          if (event.shiftKey && selectionAnchorIndex === null) selectionAnchorIndex = cursorIndex;
+          cursorIndex = event.key === "Home" ? (requiredIndices[0] ?? 0) : targetChars.length;
+          if (!event.shiftKey) selectionAnchorIndex = null;
+          renderTyping();
+        } else if (event.key === "Backspace" || event.key === "Delete") {
+          event.preventDefault();
+          deleteAt(event.key === "Backspace" ? -1 : 1);
+        }
+      });
+      typingInput.addEventListener("beforeinput", (event) => {
+        if (event.inputType === "insertFromComposition") {
+          event.preventDefault();
+          return;
+        }
+        if (pendingCompositionInput && event.data === pendingCompositionInput) {
+          event.preventDefault();
+          pendingCompositionInput = "";
+          return;
+        }
+        if (isComposing || event.isComposing) return;
+        if (event.inputType === "insertText" && event.data !== null) {
+          event.preventDefault();
+          handleCommittedText(event.data);
+        } else if (event.inputType === "deleteContentBackward" || event.inputType === "deleteContentForward") {
+          event.preventDefault();
+          deleteAt(event.inputType === "deleteContentBackward" ? -1 : 1);
+        } else if (event.inputType.startsWith("insertFrom")) {
+          event.preventDefault();
+        }
+      });
+      typingInput.addEventListener("compositionstart", () => { isComposing = true; });
+      typingInput.addEventListener("compositionend", (event) => {
+        isComposing = false;
+        const committed = event.data || typingInput.value;
+        typingInput.value = "";
+        if (committed) {
+          pendingCompositionInput = committed;
+          handleCommittedText(committed);
+          window.setTimeout(() => {
+            if (pendingCompositionInput === committed) pendingCompositionInput = "";
+          }, 0);
+        }
+      });
+      typingInput.addEventListener("input", handleInput);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && !practiceScreen.hidden) {
+          pauseTimer();
+        } else if (!document.hidden && !practiceScreen.hidden && finishCard.hidden && completedCount() > 0 && !timerInterval) {
+          timerStartedAt = performance.now() - completedElapsed;
+          timerInterval = window.setInterval(updateTimer, 100);
+        }
+      });
+      window.addEventListener("pagehide", () => {
+        if (!practiceScreen.hidden) pauseTimer();
+      });
+      document.querySelectorAll("[data-open-settings]").forEach((button) => button.addEventListener("click", openSettings));
+      $("#closeSettings").addEventListener("click", closeSettings);
+      settingsBackdrop.addEventListener("click", (event) => { if (event.target === settingsBackdrop) closeSettings(); });
+      document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !settingsBackdrop.hidden) closeSettings(); });
+      document.querySelectorAll(".preset").forEach((button) => button.addEventListener("click", () => usePreset(button.dataset.preset)));
+      $("#shadeSlider").addEventListener("input", (event) => setShade(event.target.value));
+      $("#backgroundFile").addEventListener("change", (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          showToast("请选择图片或 GIF 文件");
+          return;
+        }
+        if (uploadedObjectUrl) URL.revokeObjectURL(uploadedObjectUrl);
+        uploadedObjectUrl = URL.createObjectURL(file);
+        applyBackground(uploadedObjectUrl, file.name, "upload");
+        $("#backgroundUrl").value = "";
+      });
+      $("#applyUrl").addEventListener("click", () => {
+        const url = $("#backgroundUrl").value.trim();
+        if (!/^https?:\/\//i.test(url)) {
+          showToast("请粘贴以 http:// 或 https:// 开头的图片地址");
+          return;
+        }
+        if (uploadedObjectUrl) {
+          URL.revokeObjectURL(uploadedObjectUrl);
+          uploadedObjectUrl = "";
+        }
+        applyBackground(url, "自选背景", "custom");
+        showToast("背景换好啦 ♡");
+      });
+      $("#backgroundUrl").addEventListener("keydown", (event) => { if (event.key === "Enter") $("#applyUrl").click(); });
+      document.querySelector(".brand").addEventListener("click", (event) => event.preventDefault());
+
+      restorePreferences();
+      initializeHearts();
+    })();
+  </script>
+</body>
+</html>
